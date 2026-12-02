@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colabor.ia · Painel de clientes</title>
+<link rel="icon" href="icone.svg">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root{
+    --bg:#0B0E14; --sup:#131722; --sup2:#1A1F2D; --borda:#232838; --txt:#E6E8F0; --sub:#8E97AD; --fraco:#5C6478;
+    --a1:#8B7BFF; --a2:#4F8DF8; --a3:#22D3B0; --ponto:#FFE27A; --verm:#FF7A8A; --lar:#FFAA66;
+    --grad:linear-gradient(135deg,var(--a1),var(--a2) 55%,var(--a3));
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;font-size:14px}
+  button,input,textarea,select{font:inherit;color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 60px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+  header img{width:38px;height:38px}
+  .nome{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-size:24px;font-weight:650;letter-spacing:-.5px}
+  .nome span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .titulo{color:var(--sub);font-size:14px;border-left:1px solid var(--borda);padding-left:14px}
+  header .dir{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .demo{font-size:11.5px;font-weight:600;color:#06210f;background:var(--ponto);padding:4px 10px;border-radius:99px}
+  .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--borda);background:var(--sup);padding:9px 14px;border-radius:11px;cursor:pointer;font-weight:600;font-size:13px;transition:.15s;white-space:nowrap}
+  .btn:hover{background:var(--sup2);border-color:#2E3550}
+  .btn.pri{background:var(--grad);border:0;color:#fff}
+  .btn.pri:hover{filter:brightness(1.08)}
+  .btn.peq{padding:6px 10px;font-size:12px;border-radius:9px}
+  .btn svg{width:15px;height:15px}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+  .stat{background:var(--sup);border:1px solid var(--borda);border-radius:14px;padding:14px 16px;cursor:pointer;transition:.15s}
+  .stat:hover{border-color:#2E3550}
+  .stat.sel{border-color:var(--a2);box-shadow:0 0 0 3px #4F8DF822}
+  .stat b{display:block;font-size:26px;font-weight:650;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;margin-top:4px}
+  .stat span{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+  .stat i{width:8px;height:8px;border-radius:50%}
+  .barra{display:flex;gap:10px;margin-bottom:14px}
+  .busca{flex:1;display:flex;align-items:center;gap:8px;background:var(--sup);border:1px solid var(--borda);border-radius:11px;padding:0 12px}
+  .busca input{flex:1;background:transparent;border:0;outline:0;padding:10px 0}
+  .busca svg{width:16px;height:16px;color:var(--fraco)}
+  .lista{background:var(--sup);border:1px solid var(--borda);border-radius:16px;overflow:hidden}
+  .linha{display:grid;grid-template-columns:minmax(180px,1.6fr) 150px 140px 150px 110px 210px;gap:14px;align-items:center;padding:14px 18px;border-top:1px solid var(--borda)}
+  .linha:first-child{border-top:0}
+  .cab{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--fraco);padding:12px 18px;background:#0F131C}
+  .cli b{display:block;font-weight:600}
+  .cli small{color:var(--sub);font-size:12px}
+  .cod{font-family:"Cascadia Code",Consolas,monospace;font-size:12.5px;color:#B4BCD0;background:var(--bg);border:1px solid var(--borda);padding:4px 8px;border-radius:8px;cursor:pointer;display:inline-block}
+  .cod:hover{border-color:var(--a2)}
+  .pcs{display:flex;align-items:center;gap:5px;margin-top:6px;border:0;background:transparent;color:var(--sub);font-size:11.5px;cursor:pointer;padding:0}
+  .pcs:hover{color:var(--txt)}
+  .pcs svg{width:13px;height:13px}
+  .pcs.cheio{color:#FFE27A}
+  .ver{display:block;font-size:11.5px;margin-top:3px}
+  .wa{display:flex;align-items:center;gap:5px;margin-top:4px;border:0;background:transparent;font-size:11.5px;cursor:pointer;padding:0;color:var(--fraco)}
+  .wa i{width:7px;height:7px;border-radius:50%;background:currentColor}
+  .wa.ok{color:#3FE0BE} .wa.ruim{color:#FF95A2;font-weight:600} .wa.esp{color:#FFE27A}
+  .wa-codigo{font-family:"Cascadia Code",Consolas,monospace;font-size:34px;font-weight:700;letter-spacing:5px;text-align:center;background:var(--bg);border:1px solid var(--a2);border-radius:14px;padding:16px 10px;margin:4px 0 12px;cursor:pointer}
+  .wa-passos{color:var(--sub);font-size:13px;line-height:1.55;margin:0 0 14px;padding-left:20px}
+  .wa-passos b{color:var(--txt)}
+  .caixa{background:var(--bg);border:1px solid var(--borda);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13px}
+  .ver.ok{color:var(--fraco)} .ver.velha{color:#FFE27A} .ver.agend{color:#7FA6FF}
+  .mini-upd{border:0;background:#FFE27A22;color:#FFE27A;font:inherit;font-size:11px;font-weight:600;padding:2px 7px;border-radius:7px;cursor:pointer;margin-left:4px}
+  .mini-upd:hover{background:#FFE27A3a}
+  .contador{background:#FFE27A;color:#1a1500;font-size:11px;font-weight:700;border-radius:99px;padding:1px 7px;margin-left:2px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px}
+  .pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+  .p-ok{background:#22D3B01c;color:#3FE0BE}
+  .p-breve{background:#FFE27A1a;color:#FFE27A}
+  .p-car{background:#FFAA661c;color:#FFB97F}
+  .p-blk{background:#FF7A8A1c;color:#FF95A2}
+  .p-trav{background:#FF7A8A2a;color:#FF95A2}
+  .p-free{background:#8B7BFF22;color:#B3A8FF}
+  .venc b{display:block;font-weight:600}
+  .venc small{color:var(--sub);font-size:12px}
+  .acesso{color:var(--sub);font-size:12.5px}
+  .acoes{display:flex;gap:6px;justify-content:flex-end}
+  .ib{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--borda);background:transparent;cursor:pointer;color:var(--sub);transition:.15s}
+  .ib:hover{color:var(--txt);background:var(--sup2)}
+  .ib svg{width:15px;height:15px}
+  .vazio{padding:50px;text-align:center;color:var(--sub)}
+  /* modal */
+  .fundo{position:fixed;inset:0;background:#05070bcc;backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+  .fundo.on{display:flex}
+  .modal{background:var(--sup);border:1px solid var(--borda);border-radius:18px;width:100%;max-width:440px;padding:22px;box-shadow:0 30px 80px #000a}
+  .modal h3{margin:0 0 16px;font-size:18px;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-weight:600}
+  .campo{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .campo label{font-size:12px;color:var(--sub);font-weight:600}
+  .campo input,.campo textarea,.campo select{background:var(--bg);border:1px solid var(--borda);border-radius:10px;padding:10px 12px;outline:0}
+  .campo input:focus,.campo textarea:focus{border-color:var(--a2)}
+  .campo small{color:var(--fraco);font-size:11.5px}
+  .rodmodal{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .perigo{color:var(--verm)!important}
+  .opc{display:flex;gap:8px;flex-wrap:wrap}
+  .opc label{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--borda);padding:8px 12px;border-radius:10px;cursor:pointer;font-size:13px}
+  .opc input{accent-color:var(--a2)}
+  /* login */
+  .login{max-width:380px;margin:12vh auto;background:var(--sup);border:1px solid var(--borda);border-radius:20px;padding:30px}
+  .login header{justify-content:center;margin-bottom:20px}
+  .erro{color:var(--verm);font-size:13px;min-height:18px;margin:4px 0 10px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1E2333;border:1px solid var(--borda);padding:11px 18px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;font-weight:500}
+  .toast.on{opacity:1;transform:translateX(-50%)}
+  @media (max-width:900px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .cab{display:none}
+    .linha{grid-template-columns:1fr auto;grid-template-areas:"cli status" "venc acoes" "cod acesso"}
+    .linha>.cli{grid-area:cli}.linha>.st{grid-area:status;justify-self:end}.linha>.venc{grid-area:venc}.linha>.acoes{grid-area:acoes}.linha>.cd{grid-area:cod}.linha>.acesso{grid-area:acesso;justify-self:end}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SIMB = `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B7BFF"/><stop offset=".55" stop-color="#4F8DF8"/><stop offset="1" stop-color="#22D3B0"/></linearGradient></defs><path d="M 322 168 A 124 124 0 1 0 322 344" fill="none" stroke="url(#c)" stroke-width="66" stroke-linecap="round"/><circle cx="372" cy="256" r="40" fill="#FFE27A"/></svg>`;
+const SIMB_URL = 'data:image/svg+xml;utf8,' + encodeURIComponent(SIMB);
+document.querySelector('link[rel=icon]').href = SIMB_URL;
+
+const sv = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I = {
+  mais: sv('<path d="M12 5v14M5 12h14"/>'),
+  busca: sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  cal: sv('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'),
+  lock: sv('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  unlock: sv('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>'),
+  edit: sv('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+  cfg: sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  sair: sv('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'),
+  pc: sv('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
+  upd: sv('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'),
+  zap: sv('<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/>')
+};
+
+const CFG = window.COLABORIA || {};
+const DEMO = !CFG.supabaseUrl || !CFG.supabaseKey;
+const sb = DEMO ? null : supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+
+let clientes = [], config = { carencia_dias: '3', aviso_dias: '5', whatsapp: '', pix: '', mensagem: '' }, filtro = 'todos', busca = '';
+
+// ---------- datas ----------
+const hojeBR = () => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })); d.setHours(0,0,0,0); return d; };
+const paraData = (s) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d); };
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fmt = (s) => paraData(s).toLocaleDateString('pt-BR');
+const dias = (s) => Math.round((paraData(s) - hojeBR()) / 86400000);
+function maisUmMes(s) { const d = paraData(s); const dia = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); const ult = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(dia, ult)); return iso(d); }
+function quando(ts) {
+  if (!ts) return 'nunca abriu';
+  const min = Math.round((Date.now() - new Date(ts)) / 60000);
+  if (min < 2) return 'agora'; if (min < 60) return `há ${min} min`;
+  const h = Math.round(min / 60); if (h < 24) return `há ${h} h`;
+  const d = Math.round(h / 24); return d === 1 ? 'ontem' : `há ${d} dias`;
+}
+
+function status(c) {
+  if (c.situacao === 'gratuito') return { k: 'free', t: 'Gratuito' };
+  if (c.situacao === 'travado') return { k: 'trav', t: 'Travado' };
+  const n = dias(c.vence_em), car = +config.carencia_dias || 3, av = +config.aviso_dias || 5;
+  if (n > av) return { k: 'ok', t: 'Em dia' };
+  if (n >= 0) return { k: 'breve', t: n === 0 ? 'Vence hoje' : 'Vence em breve' };
+  if (n >= -car) return { k: 'car', t: 'Na carência' };
+  return { k: 'blk', t: 'Bloqueado' };
+}
+function textoVenc(c) {
+  if (c.situacao === 'gratuito') return '<b>—</b><small>nunca vence</small>';
+  const n = dias(c.vence_em);
+  const s = n > 1 ? `faltam ${n} dias` : n === 1 ? 'vence amanhã' : n === 0 ? 'vence hoje' : n === -1 ? 'venceu ontem' : `venceu há ${-n} dias`;
+  return `<b>${fmt(c.vence_em)}</b><small>${s}</small>`;
+}
+
+// ---------- dados ----------
+function gerarCodigo() {
+  const al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint8Array(8));
+  const s = [...r].map((b) => al[b % al.length]).join('');
+  return `CIA-${s.slice(0,4)}-${s.slice(4)}`;
+}
+
+function dadosDemo() {
+  const h = hojeBR(); const mais = (n) => { const d = new Date(h); d.setDate(d.getDate() + n); return iso(d); };
+  const agora = Date.now();
+  clientes = [
+    { id: '1', nome: 'Castrofer', codigo: 'CIA-7K2P-QX9M', vence_em: mais(18), situacao: 'ativo', observacao: 'Paga dia 18 no Pix', ultimo_acesso: new Date(agora - 12*60000).toISOString() },
+    { id: '2', nome: 'Pai (Alex)', codigo: 'CIA-PAI0-2026', vence_em: mais(0), situacao: 'gratuito', observacao: 'Família', ultimo_acesso: new Date(agora - 3*3600000).toISOString() },
+    { id: '3', nome: 'Oficina do Zé', codigo: 'CIA-H4TR-88WN', vence_em: mais(3), situacao: 'ativo', observacao: 'Plano Pro', ultimo_acesso: new Date(agora - 26*3600000).toISOString() },
+    { id: '4', nome: 'Loja Bella Moda', codigo: 'CIA-M2ZD-5LKC', vence_em: mais(-2), situacao: 'ativo', observacao: 'Prometeu pagar sexta', ultimo_acesso: new Date(agora - 50*60000).toISOString() },
+    { id: '5', nome: 'Contabilidade Silva', codigo: 'CIA-Q9VB-3JPE', vence_em: mais(-9), situacao: 'ativo', observacao: '', ultimo_acesso: new Date(agora - 9*86400000).toISOString() },
+    { id: '6', nome: 'Irmão', codigo: 'CIA-IRM4-0001', vence_em: mais(0), situacao: 'gratuito', observacao: 'Família', ultimo_acesso: null },
+    { id: '7', nome: 'Distribuidora Sul', codigo: 'CIA-W7NA-6TXF', vence_em: mais(11), situacao: 'travado', observacao: 'Pediu pausa', ultimo_acesso: new Date(agora - 4*86400000).toISOString() }
+  ];
+  const pc = (n, h) => ({ id: Math.random().toString(36).slice(2), nome_pc: n, primeiro_acesso: new Date(agora - 40 * 86400000).toISOString(), ultimo_acesso: new Date(agora - h * 3600000).toISOString() });
+  const pcs = { 1: [2, ['ESCRITORIO-PC', 0.2], ['BALCAO-01', 5]], 2: [1, ['NOTEBOOK-ALEX', 3]], 3: [1, ['OFICINA-PC', 26]], 4: [2, ['CAIXA-LOJA', 0.8]], 5: [1, ['SILVA-CONTAB', 216]], 6: [1], 7: [3, ['DIST-ADM', 96], ['DIST-EXPED', 100], ['DIST-VENDAS', 98]] };
+  for (const c of clientes) { const [max, ...ap] = pcs[c.id]; c.max_aparelhos = max; c.aparelhos = ap.map(([n, h]) => pc(n, h)); }
+  clientes[0].aparelhos[0].wa_estado = 'conectado'; clientes[0].aparelhos[0].wa_visto = new Date(agora - 60000).toISOString(); clientes[0].aparelhos[0].wa_numero = '5535999990000';
+  clientes[1].aparelhos[0].wa_estado = 'surdo'; clientes[1].aparelhos[0].wa_visto = new Date(agora - 30000).toISOString(); clientes[1].aparelhos[0].wa_numero = '5535988887777';
+  config = { carencia_dias: '3', aviso_dias: '5', whatsapp: '35 99999-0000', pix: 'pix@colabor.ia', mensagem: 'Sua mensalidade do Colabor.ia está pendente. Fale com a gente para liberar.' };
+}
+
+async function carregar() {
+  if (DEMO) { if (!clientes.length) dadosDemo(); return render(); }
+  const [{ data: l, error: e1 }, { data: c, error: e2 }] = await Promise.all([
+    sb.from('licencas').select('*, aparelhos(*)').order('nome'),
+    sb.from('config').select('*')
+  ]);
+  if (e1 || e2) return aviso('Erro ao carregar: ' + (e1 || e2).message);
+  clientes = l; for (const r of c) config[r.chave] = r.valor;
+  render();
+}
+
+async function salvar(id, mudancas, msg) {
+  if (DEMO) { Object.assign(clientes.find((c) => c.id === id), mudancas); render(); return aviso(msg + ' (demonstração)'); }
+  const { error } = await sb.from('licencas').update(mudancas).eq('id', id);
+  if (error) return aviso('Erro: ' + error.message);
+  aviso(msg); carregar();
+}
+
+// ---------- tela ----------
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function aviso(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => el.classList.remove('on'), 2600); }
+
+function render() {
+  const cont = { todos: clientes.length, ok: 0, breve: 0, car: 0, blk: 0, free: 0 };
+  for (const c of clientes) { const k = status(c).k; if (k === 'trav') cont.blk++; else cont[k]++; }
+  cont.atencao = cont.breve + cont.car;
+  const vis = clientes.filter((c) => {
+    const k = status(c).k;
+    if (filtro === 'ok' && k !== 'ok') return false;
+    if (filtro === 'atencao' && !['breve', 'car'].includes(k)) return false;
+    if (filtro === 'blk' && !['blk', 'trav'].includes(k)) return false;
+    if (filtro === 'free' && k !== 'free') return false;
+    const b = busca.toLowerCase();
+    return !b || (c.nome + ' ' + c.codigo + ' ' + (c.observacao || '')).toLowerCase().includes(b);
+  }).sort((a, b) => {
+    const ord = { blk: 0, trav: 1, car: 2, breve: 3, ok: 4, free: 5 };
+    return ord[status(a).k] - ord[status(b).k] || a.nome.localeCompare(b.nome);
+  });
+
+  const stat = (k, t, cor, n) => `<div class="stat ${filtro === k ? 'sel' : ''}" data-f="${k}"><span><i style="background:${cor}"></i>${t}</span><b>${n}</b></div>`;
+  $('#app').innerHTML = `
+  <div class="wrap">
+    <header>
+      <img src="${SIMB_URL}" alt=""><div class="nome">colabor<span>.ia</span></div><div class="titulo">Painel de clientes</div>
+      <div class="dir">
+        ${DEMO ? '<span class="demo">MODO DEMONSTRAÇÃO</span>' : ''}
+        <button class="btn" id="b-upd">${I.upd} Atualizações${desatualizados() ? ` <span class="contador">${desatualizados()}</span>` : ''}</button>
+        <button class="btn" id="b-cfg">${I.cfg} Configurações</button>
+        <button class="btn pri" id="b-novo">${I.mais} Novo cliente</button>
+        ${DEMO ? '' : `<button class="ib" id="b-sair" title="Sair">${I.sair}</button>`}
+      </div>
+    </header>
+    <div class="stats">
+      ${stat('todos', 'Todos os clientes', '#8E97AD', cont.todos)}
+      ${stat('ok', 'Em dia', '#3FE0BE', cont.ok)}
+      ${stat('atencao', 'Vencendo / carência', '#FFE27A', cont.atencao)}
+      ${stat('blk', 'Bloqueados / travados', '#FF95A2', cont.blk)}
+      ${stat('free', 'Gratuitos', '#B3A8FF', cont.free)}
+    </div>
+    <div class="barra">
+      <div class="busca">${I.busca}<input id="busca" placeholder="Buscar por nome, código ou observação" value="${esc(busca)}"></div>
+    </div>
+    <div class="lista">
+      <div class="linha cab"><div>Cliente</div><div>Código</div><div>Situação</div><div>Vencimento</div><div>Último acesso</div><div style="text-align:right">Ações</div></div>
+      ${vis.length ? vis.map(linha).join('') : '<div class="vazio">Nenhum cliente aqui.</div>'}
+    </div>
+  </div>`;
+
+  document.querySelectorAll('.stat').forEach((e) => e.onclick = () => { filtro = e.dataset.f; render(); });
+  const bi = $('#busca'); bi.oninput = () => { busca = bi.value; render(); const n = $('#busca'); n.focus(); n.setSelectionRange(busca.length, busca.length); };
+  $('#b-novo').onclick = () => modalCliente();
+  $('#b-cfg').onclick = modalConfig;
+  $('#b-upd').onclick = modalAtualizacoes;
+  if ($('#b-sair')) $('#b-sair').onclick = async () => { await sb.auth.signOut(); telaLogin(); };
+  document.querySelectorAll('[data-acao]').forEach((b) => b.onclick = () => acao(b.dataset.acao, b.dataset.id));
+  document.querySelectorAll('.cod').forEach((e) => e.onclick = () => { navigator.clipboard.writeText(e.textContent); aviso('Código copiado'); });
+}
+
+// ---------- atualizações ----------
+const pub = () => config.ext_versao || '';
+const desatualizado = (c) => !!pub() && !!c.ultimo_acesso && c.ext_versao !== pub();
+const desatualizados = () => clientes.filter(desatualizado).length;
+function linhaVersao(c) {
+  if (!c.ultimo_acesso || (!c.ext_versao && !pub())) return '';
+  const v = c.ext_versao ? 'v' + esc(c.ext_versao) : 'versão ?';
+  if (!desatualizado(c)) return `<small class="ver ok">${v}${pub() ? ' · atual' : ''}</small>`;
+  if (c.forcar_atualizacao) return `<small class="ver agend">${v} · atualizando…</small>`;
+  return `<small class="ver velha">${v} <button class="mini-upd" data-acao="forcar" data-id="${c.id}" title="Atualizar este cliente agora">Atualizar</button></small>`;
+}
+
+async function sha256(buf) {
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function modalAtualizacoes() {
+  const n = desatualizados();
+  const f = abrirModal(`<h3>Atualizações</h3>
+    <div style="background:var(--bg);border:1px solid var(--borda);border-radius:12px;padding:12px 14px;margin-bottom:16px">
+      <div style="color:var(--sub);font-size:12px">Versão publicada</div>
+      <div style="font-size:20px;font-weight:650;margin-top:2px">${pub() ? 'v' + esc(pub()) : 'nenhuma ainda'}</div>
+      ${config.ext_notas ? `<div style="color:var(--sub);font-size:12.5px;margin-top:4px">${esc(config.ext_notas)}</div>` : ''}
+      ${pub() ? `<div style="margin-top:10px;font-size:13px">${n ? `<b style="color:#FFE27A">${n} cliente${n > 1 ? 's' : ''} desatualizado${n > 1 ? 's' : ''}</b>` : '<span style="color:#3FE0BE">Todos os clientes estão atualizados</span>'}</div>` : ''}
+      ${n ? '<button class="btn peq pri" id="u-todos" style="margin-top:10px">Atualizar todos agora</button>' : ''}
+    </div>
+    <div class="campo"><label>Publicar nova versão</label>
+      <input type="file" id="u-arq" accept=".zip">
+      <small>Escolha o arquivo <b>atualizacao-X.Y.Z.zip</b> da pasta <b>instalador\\saida</b>. Os clientes recebem sozinhos (em até 10 minutos com o app aberto).</small></div>
+    <div class="campo"><label>O que mudou (opcional)</label><input id="u-notas" placeholder="Ex.: livro de regras e melhorias no WhatsApp"></div>
+    <div class="erro" id="u-erro"></div>
+    <div class="rodmodal"><button class="btn" id="m-canc">Fechar</button><button class="btn pri" id="u-ok">Publicar</button></div>`);
+  f.querySelector('#m-canc').onclick = fecharModal;
+  const todos = f.querySelector('#u-todos');
+  if (todos) todos.onclick = async () => {
+    fecharModal();
+    if (DEMO) { clientes.forEach((c) => { if (desatualizado(c)) c.forcar_atualizacao = true; }); render(); return aviso('Atualização enviada a todos (demonstração)'); }
+    const ids = clientes.filter(desatualizado).map((c) => c.id);
+    const { error } = await sb.from('licencas').update({ forcar_atualizacao: true }).in('id', ids);
+    if (error) return aviso('Erro: ' + error.message);
+    aviso(`Atualização enviada para ${ids.length} cliente(s)`); carregar();
+  };
+  f.querySelector('#u-ok').onclick = async () => {
+    const erro = f.querySelector('#u-erro'); erro.textContent = '';
+    const arq = f.querySelector('#u-arq').files[0];
+    if (!arq) return erro.textContent = 'Escolha o arquivo da atualização.';
+    const m = arq.name.match(/atualizacao-(\d+\.\d+\.\d+)\.zip$/i);
+    if (!m) return erro.textContent = 'O nome do arquivo tem que ser atualizacao-X.Y.Z.zip';
+    const ver = m[1], notas = f.querySelector('#u-notas').value.trim();
+    const btn = f.querySelector('#u-ok'); btn.disabled = true; btn.textContent = 'Publicando...';
+    try {
+      const buf = await arq.arrayBuffer(); const hash = await sha256(buf);
+      const nome = `colaboria-${ver}.zip`;
+      if (!DEMO) {
+        const up = await sb.storage.from('atualizacoes').upload(nome, arq, { upsert: true, contentType: 'application/zip' });
+        if (up.error) throw up.error;
+        const { error } = await sb.from('config').upsert([
+          { chave: 'ext_versao', valor: ver }, { chave: 'ext_arquivo', valor: nome },
+          { chave: 'ext_sha256', valor: hash }, { chave: 'ext_notas', valor: notas }]);
+        if (error) throw error;
+      } else Object.assign(config, { ext_versao: ver, ext_notas: notas });
+      fecharModal(); aviso(`Versão ${ver} publicada${DEMO ? ' (demonstração)' : ''}. Os clientes atualizam sozinhos.`); carregar();
+    } catch (e) { erro.textContent = 'Erro ao publicar: ' + (e.message || e); btn.disabled = false; btn.textContent = 'Publicar'; }
+  };
+}
+
+const pcsCheio = (c) => c.situacao !== 'gratuito' && (c.aparelhos || []).length >= (c.max_aparelhos || 1);
+
+function modalPcs(c) {
+  const lista = (c.aparelhos || []).slice().sort((a, b) => new Date(b.ultimo_acesso) - new Date(a.ultimo_acesso));
+  const f = abrirModal(`<h3>Computadores · ${esc(c.nome)}</h3>
+    <p style="color:var(--sub);margin:-6px 0 14px;font-size:13px">${lista.length} de ${c.situacao === 'gratuito' ? 'ilimitados' : (c.max_aparelhos || 1)} em uso. Remova um computador quando o cliente trocar de PC ou formatar.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+      ${lista.length ? lista.map((a) => `<div style="display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--borda);border-radius:11px;padding:10px 12px">
+        <span style="color:var(--a2)">${I.pc}</span>
+        <div style="flex:1;min-width:0"><b style="display:block;font-weight:600">${esc(a.nome_pc || 'Computador')}</b><small style="color:var(--sub)">desde ${new Date(a.primeiro_acesso).toLocaleDateString('pt-BR')} · último acesso ${quando(a.ultimo_acesso)}</small></div>
+        <button class="btn peq" data-wa="${a.id}" title="Reconectar o WhatsApp desse computador por código">WhatsApp</button>
+        <button class="btn peq perigo" data-rem="${a.id}">Remover</button></div>`).join('') : '<div class="vazio" style="padding:20px">Nenhum computador ativado ainda.</div>'}
+    </div>
+    <div class="rodmodal"><button class="btn" id="m-canc">Fechar</button></div>`);
+  f.querySelector('#m-canc').onclick = fecharModal;
+  f.querySelectorAll('[data-wa]').forEach((b) => b.onclick = () => modalWa(c, lista.find((x) => x.id === b.dataset.wa)));
+  f.querySelectorAll('[data-rem]').forEach((b) => b.onclick = async () => {
+    const a = lista.find((x) => x.id === b.dataset.rem);
+    if (!confirm(`Remover "${a.nome_pc || 'Computador'}"? Se o app abrir nele de novo, vai ocupar uma vaga outra vez.`)) return;
+    if (DEMO) { c.aparelhos = c.aparelhos.filter((x) => x.id !== a.id); render(); modalPcs(c); return aviso('Computador removido (demonstração)'); }
+    const { error } = await sb.from('aparelhos').delete().eq('id', a.id); if (error) return aviso('Erro: ' + error.message);
+    aviso('Computador removido'); await carregar(); modalPcs(clientes.find((x) => x.id === c.id));
+  });
+}
+
+// ---------- WhatsApp de cada computador (reconectar por código) ----------
+const WA_TXT = { conectado: 'conectado', surdo: 'sem receber', qr: 'esperando conexão', desconectado: 'desconectado', reconectando: 'reconectando', iniciando: 'conectando', erro: 'com erro', desligado: 'desligado' };
+const waVivo = (a) => a.wa_visto && Date.now() - new Date(a.wa_visto) < 15 * 60000; // PC dando sinal
+function waClasse(a) {
+  if (!a.wa_estado || a.wa_estado === 'desligado' || !waVivo(a)) return '';
+  if (a.wa_estado === 'conectado') return 'ok';
+  if (['reconectando', 'iniciando'].includes(a.wa_estado)) return 'esp';
+  return 'ruim';
+}
+function waResumo(c) {
+  const ap = (c.aparelhos || []).filter((a) => a.wa_estado && a.wa_estado !== 'desligado');
+  if (!ap.length) return '';
+  const pior = ap.find((a) => waClasse(a) === 'ruim') || ap.find((a) => waClasse(a) === 'esp') || ap[0];
+  const t = !waVivo(pior) ? 'PC sem sinal' : (WA_TXT[pior.wa_estado] || pior.wa_estado);
+  return `<button class="wa ${waClasse(pior)}" data-acao="wa" data-id="${c.id}" title="WhatsApp do comando pelo celular · clique para reconectar"><i></i>WhatsApp ${esc(t)}</button>`;
+}
+const fmtNum = (n) => { n = String(n || '').replace(/\D/g, ''); const m = n.match(/^55(\d{2})(\d{4,5})(\d{4})$/); return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n; };
+
+function modalWa(c, a) {
+  if (!a) {
+    const ap = c.aparelhos || [];
+    if (ap.length === 1) return modalWa(c, ap[0]);
+    const f = abrirModal(`<h3>WhatsApp · ${esc(c.nome)}</h3>
+      <p style="color:var(--sub);margin:-6px 0 14px;font-size:13px">Escolha o computador.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+      ${ap.length ? ap.map((x) => `<button class="btn" style="justify-content:space-between" data-ap="${x.id}"><span style="display:flex;gap:7px;align-items:center">${I.pc} ${esc(x.nome_pc || 'Computador')}</span><span class="wa ${waClasse(x)}" style="margin:0"><i></i>${esc(x.wa_estado ? (WA_TXT[x.wa_estado] || x.wa_estado) : 'sem informação')}</span></button>`).join('') : '<div class="vazio" style="padding:20px">Nenhum computador ativado ainda.</div>'}
+      </div><div class="rodmodal"><button class="btn" id="m-canc">Fechar</button></div>`);
+    f.querySelector('#m-canc').onclick = fecharModal;
+    f.querySelectorAll('[data-ap]').forEach((b) => b.onclick = () => modalWa(c, ap.find((x) => x.id === b.dataset.ap)));
+    return;
+  }
+  const vivo = waVivo(a);
+  const est = a.wa_estado ? (WA_TXT[a.wa_estado] || a.wa_estado) : 'sem informação ainda';
+  const f = abrirModal(`<h3>Reconectar WhatsApp</h3>
+    <div class="caixa"><b>${esc(c.nome)}</b> · ${esc(a.nome_pc || 'Computador')}<br>
+      <span class="wa ${waClasse(a)}" style="display:inline-flex;cursor:default"><i></i>WhatsApp ${esc(est)}</span>
+      <span style="color:var(--fraco)"> · sinal do PC ${a.wa_visto ? quando(a.wa_visto) : 'nunca'}</span>
+      ${!vivo ? '<div style="color:#FFE27A;margin-top:6px">Esse computador não dá sinal há um tempo. Para funcionar ele precisa estar ligado, com internet e com o Colabor.ia aberto (1.7.5 ou mais nova).</div>' : ''}
+      ${a.wa_estado === 'conectado' && vivo ? '<div style="color:#FFE27A;margin-top:6px">Está conectado agora. Gerar código desfaz a conexão atual e conecta de novo.</div>' : ''}
+    </div>
+    <div id="wa-etapa">
+      <div class="campo"><label>Número do WhatsApp daquele computador</label><input id="wa-num" inputmode="tel" value="${esc(fmtNum(a.wa_numero))}" placeholder="(35) 99999-0000">
+        <small>Já vem preenchido com o último número conectado nesse PC. Com DDD.</small></div>
+      <div class="erro" id="wa-erro"></div>
+      <div class="rodmodal"><button class="btn" id="m-canc">Fechar</button><button class="btn pri" id="wa-ok">Gerar código</button></div>
+    </div>`);
+  f.querySelector('#m-canc').onclick = fecharModal;
+  f.querySelector('#wa-ok').onclick = async () => {
+    const num = f.querySelector('#wa-num').value.replace(/\D/g, '');
+    if (num.length < 10) return f.querySelector('#wa-erro').textContent = 'Digite o número com DDD.';
+    const btn = f.querySelector('#wa-ok'); btn.disabled = true; btn.textContent = 'Pedindo...';
+    if (DEMO) return esperarCodigo(f, c, a);
+    const { error } = await sb.rpc('wa_pedir_codigo', { p_aparelho_id: a.id, p_numero: num });
+    if (error) {
+      btn.disabled = false; btn.textContent = 'Gerar código';
+      return f.querySelector('#wa-erro').textContent = 'Erro: ' + error.message + (/wa_pedir|function/i.test(error.message) ? ' (falta rodar o whatsapp.sql no Supabase)' : '');
+    }
+    esperarCodigo(f, c, a);
+  };
+}
+
+function esperarCodigo(f, c, a) {
+  const etapa = f.querySelector('#wa-etapa');
+  const inicio = Date.now();
+  let t = 0, mostrado = '';
+  const fechar = () => { clearInterval(t); fecharModal(); carregar(); };
+  etapa.innerHTML = `<p style="margin:0 0 14px;color:var(--sub)">Pedido enviado. Esperando o computador gerar o código (até 30 s; até 2 min se o WhatsApp dele estava desligado)...</p>
+    <div class="rodmodal"><button class="btn" id="m-canc">Fechar</button></div>`;
+  etapa.querySelector('#m-canc').onclick = fechar;
+  const mostrarCodigo = (cod) => {
+    if (mostrado === cod) return; mostrado = cod;
+    const bonito = cod.slice(0, 4) + '-' + cod.slice(4);
+    const instr = `Código para conectar o WhatsApp no Colabor.ia: ${bonito}\n\nNo celular: WhatsApp > Aparelhos conectados > Conectar um aparelho > "Conectar com número de telefone" e digite o código. Vale por poucos minutos.`;
+    etapa.innerHTML = `<div class="wa-codigo" id="wa-cod" title="Clique para copiar">${esc(bonito)}</div>
+      <ol class="wa-passos"><li>No celular desse WhatsApp, abra o <b>WhatsApp</b> › <b>Aparelhos conectados</b></li>
+        <li>Toque em <b>Conectar um aparelho</b> › <b>Conectar com número de telefone</b> (embaixo da câmera)</li>
+        <li>Digite o código. Se aparecer uma notificação do WhatsApp pedindo o código, é só tocar nela.</li></ol>
+      <div style="color:var(--sub);font-size:12.5px;margin-bottom:12px">Esperando digitar o código… (vale por poucos minutos)</div>
+      <div class="rodmodal"><button class="btn" id="wa-copiar">Copiar p/ mandar ao cliente</button><button class="btn" id="m-canc">Fechar</button></div>`;
+    etapa.querySelector('#wa-cod').onclick = () => { navigator.clipboard.writeText(cod); aviso('Código copiado'); };
+    etapa.querySelector('#wa-copiar').onclick = () => { navigator.clipboard.writeText(instr); aviso('Código e instruções copiados'); };
+    etapa.querySelector('#m-canc').onclick = fechar;
+  };
+  const fim = (html) => {
+    clearInterval(t);
+    etapa.innerHTML = html + '<div class="rodmodal"><button class="btn pri" id="m-canc">Fechar</button></div>';
+    etapa.querySelector('#m-canc').onclick = fechar;
+  };
+  if (DEMO) { setTimeout(() => mostrarCodigo('K7PQ2XWM'), 1200); return; }
+  t = setInterval(async () => {
+    if (!$('#fundo')?.classList.contains('on')) return clearInterval(t);
+    const { data: x } = await sb.from('aparelhos').select('wa_estado, wa_codigo, wa_erro, wa_pedido_em').eq('id', a.id).single();
+    if (!x) return;
+    if (x.wa_erro) return fim(`<div class="caixa" style="color:#FF95A2">${esc(x.wa_erro)}</div>`);
+    if (x.wa_codigo) mostrarCodigo(x.wa_codigo);
+    if (mostrado && !x.wa_pedido_em && x.wa_estado === 'conectado') return fim(`<div class="caixa" style="color:#3FE0BE;font-size:15px"><b>Conectado ✅</b><br><span style="color:var(--sub);font-size:13px">O WhatsApp de ${esc(c.nome)} voltou a funcionar.</span></div>`);
+    if (!mostrado && Date.now() - inicio > 3 * 60000) return fim('<div class="caixa" style="color:#FFE27A">O computador não respondeu em 3 minutos. Confira se ele está ligado, com internet e com o Colabor.ia aberto (versão 1.7.5 ou mais nova).</div>');
+    if (mostrado && Date.now() - inicio > 11 * 60000) return fim('<div class="caixa" style="color:#FFE27A">O código expirou sem ser usado. Peça outro.</div>');
+  }, 3000);
+}
+
+function linha(c) {
+  const s = status(c);
+  const travado = c.situacao === 'travado', gratis = c.situacao === 'gratuito';
+  return `<div class="linha">
+    <div class="cli"><b>${esc(c.nome)}</b><small>${esc(c.observacao || '')}</small></div>
+    <div class="cd"><span class="cod" title="Clique para copiar">${esc(c.codigo)}</span>
+      <button class="pcs ${pcsCheio(c) ? 'cheio' : ''}" data-acao="pcs" data-id="${c.id}" title="Ver computadores">${I.pc} ${(c.aparelhos || []).length}/${c.situacao === 'gratuito' ? '∞' : (c.max_aparelhos || 1)} PC</button>${waResumo(c)}</div>
+    <div class="st"><span class="pill p-${s.k}"><i></i>${s.t}</span></div>
+    <div class="venc">${textoVenc(c)}</div>
+    <div class="acesso">${quando(c.ultimo_acesso)}${linhaVersao(c)}</div>
+    <div class="acoes">
+      ${gratis ? '' : `<button class="btn peq pri" data-acao="mes" data-id="${c.id}" title="Cliente pagou: vencimento vai 1 mês pra frente">+1 mês</button>`}
+      <button class="ib" data-acao="data" data-id="${c.id}" title="Escolher data de vencimento">${I.cal}</button>
+      <button class="ib ${travado ? '' : 'perigo'}" data-acao="${travado ? 'liberar' : 'travar'}" data-id="${c.id}" title="${travado ? 'Liberar' : 'Travar agora'}">${travado ? I.unlock : I.lock}</button>
+      <button class="ib" data-acao="editar" data-id="${c.id}" title="Editar">${I.edit}</button>
+    </div>
+  </div>`;
+}
+
+async function acao(a, id) {
+  const c = clientes.find((x) => x.id === id);
+  if (a === 'mes') return salvar(id, { vence_em: maisUmMes(c.vence_em) }, `${c.nome}: vence em ${fmt(maisUmMes(c.vence_em))}`);
+  if (a === 'travar') { if (confirm(`Travar ${c.nome} agora? O app dele bloqueia na próxima vez que abrir.`)) salvar(id, { situacao: 'travado' }, `${c.nome} travado`); return; }
+  if (a === 'liberar') return salvar(id, { situacao: 'ativo' }, `${c.nome} liberado`);
+  if (a === 'data') return modalData(c);
+  if (a === 'editar') return modalCliente(c);
+  if (a === 'pcs') return modalPcs(c);
+  if (a === 'wa') return modalWa(c);
+  if (a === 'forcar') return salvar(id, { forcar_atualizacao: true }, `${c.nome}: atualiza na próxima conferência (até 10 min)`);
+}
+
+function abrirModal(html) {
+  let f = $('#fundo'); if (!f) { f = document.createElement('div'); f.id = 'fundo'; f.className = 'fundo'; document.body.appendChild(f); }
+  f.innerHTML = `<div class="modal">${html}</div>`; f.classList.add('on');
+  f.onclick = (e) => { if (e.target === f) fecharModal(); };
+  return f;
+}
+const fecharModal = () => $('#fundo')?.classList.remove('on');
+
+function modalData(c) {
+  const f = abrirModal(`<h3>Vencimento · ${esc(c.nome)}</h3>
+    <div class="campo"><label>Nova data de vencimento</label><input type="date" id="m-data" value="${c.vence_em}"></div>
+    <div class="opc" style="margin-bottom:16px">
+      <button class="btn peq" data-d="7">+7 dias</button><button class="btn peq" data-d="15">+15 dias</button>
+      <button class="btn peq" data-m="1">+1 mês</button><button class="btn peq" data-m="3">+3 meses</button><button class="btn peq" data-d="-7">−7 dias</button>
+    </div>
+    <div class="rodmodal"><button class="btn" id="m-canc">Cancelar</button><button class="btn pri" id="m-ok">Salvar</button></div>`);
+  const inp = f.querySelector('#m-data');
+  f.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { const d = paraData(inp.value); d.setDate(d.getDate() + +b.dataset.d); inp.value = iso(d); });
+  f.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { let v = inp.value; for (let i = 0; i < +b.dataset.m; i++) v = maisUmMes(v); inp.value = v; });
+  f.querySelector('#m-canc').onclick = fecharModal;
+  f.querySelector('#m-ok').onclick = () => { fecharModal(); salvar(c.id, { vence_em: inp.value }, `${c.nome}: vence em ${fmt(inp.value)}`); };
+}
+
+function modalCliente(c) {
+  const novo = !c;
+  c = c || { nome: '', codigo: gerarCodigo(), vence_em: maisUmMes(iso(hojeBR())), situacao: 'ativo', observacao: '' };
+  const f = abrirModal(`<h3>${novo ? 'Novo cliente' : 'Editar cliente'}</h3>
+    <div class="campo"><label>Nome</label><input id="m-nome" value="${esc(c.nome)}" placeholder="Ex.: Castrofer"></div>
+    <div class="campo"><label>Código de ativação</label><input id="m-cod" value="${esc(c.codigo)}" ${novo ? '' : 'readonly'} style="font-family:Consolas,monospace"><small>O cliente digita esse código no app na primeira vez.</small></div>
+    <div class="campo"><label>Tipo</label><div class="opc">
+      <label><input type="radio" name="m-tipo" value="pago" ${c.situacao !== 'gratuito' ? 'checked' : ''}> Mensalidade</label>
+      <label><input type="radio" name="m-tipo" value="gratuito" ${c.situacao === 'gratuito' ? 'checked' : ''}> Gratuito (nunca vence)</label>
+    </div></div>
+    <div style="display:flex;gap:12px" id="m-vbox">
+      <div class="campo" style="flex:1"><label>Vencimento</label><input type="date" id="m-venc" value="${c.vence_em}"></div>
+      <div class="campo" style="width:130px"><label>Computadores</label><input type="number" id="m-pcs" min="1" max="50" value="${c.max_aparelhos || 1}"></div>
+    </div>
+    <div class="campo"><label>Observação</label><textarea id="m-obs" rows="2" placeholder="Ex.: paga dia 10 no Pix">${esc(c.observacao || '')}</textarea></div>
+    <div class="rodmodal">
+      ${novo ? '' : '<button class="btn perigo" id="m-del" style="margin-right:auto">Excluir</button>'}
+      <button class="btn" id="m-canc">Cancelar</button><button class="btn pri" id="m-ok">${novo ? 'Criar cliente' : 'Salvar'}</button>
+    </div>`);
+  const tipo = () => f.querySelector('[name=m-tipo]:checked').value;
+  const vbox = f.querySelector('#m-vbox'); const atualiza = () => vbox.style.display = tipo() === 'gratuito' ? 'none' : '';
+  f.querySelectorAll('[name=m-tipo]').forEach((r) => r.onchange = atualiza); atualiza();
+  f.querySelector('#m-canc').onclick = fecharModal;
+  if (!novo) f.querySelector('#m-del').onclick = async () => {
+    if (!confirm(`Excluir ${c.nome}? O app dele deixa de funcionar.`)) return;
+    fecharModal();
+    if (DEMO) { clientes = clientes.filter((x) => x.id !== c.id); render(); return aviso('Excluído (demonstração)'); }
+    const { error } = await sb.from('licencas').delete().eq('id', c.id); if (error) return aviso('Erro: ' + error.message);
+    aviso('Cliente excluído'); carregar();
+  };
+  f.querySelector('#m-ok').onclick = async () => {
+    const nome = f.querySelector('#m-nome').value.trim(); if (!nome) return f.querySelector('#m-nome').focus();
+    const dados = {
+      nome, observacao: f.querySelector('#m-obs').value.trim(),
+      vence_em: f.querySelector('#m-venc').value || c.vence_em,
+      max_aparelhos: Math.max(1, +f.querySelector('#m-pcs').value || 1),
+      situacao: tipo() === 'gratuito' ? 'gratuito' : (c.situacao === 'gratuito' ? 'ativo' : c.situacao)
+    };
+    fecharModal();
+    if (!novo) return salvar(c.id, dados, 'Cliente atualizado');
+    dados.codigo = f.querySelector('#m-cod').value.trim().toUpperCase();
+    if (DEMO) { clientes.push({ id: String(Date.now()), ...dados, aparelhos: [], ultimo_acesso: null }); render(); return aviso('Cliente criado (demonstração)'); }
+    const { error } = await sb.from('licencas').insert(dados); if (error) return aviso('Erro: ' + error.message);
+    navigator.clipboard?.writeText(dados.codigo); aviso(`Cliente criado · código ${dados.codigo} copiado`); carregar();
+  };
+}
+
+function modalConfig() {
+  const f = abrirModal(`<h3>Configurações</h3>
+    <div class="campo"><label>Seu WhatsApp (aparece na tela de bloqueio)</label><input id="c-wa" value="${esc(config.whatsapp)}" placeholder="35 99999-0000"></div>
+    <div class="campo"><label>Chave Pix (aparece na tela de bloqueio)</label><input id="c-pix" value="${esc(config.pix)}"></div>
+    <div class="campo"><label>Mensagem de bloqueio</label><textarea id="c-msg" rows="2">${esc(config.mensagem)}</textarea></div>
+    <div style="display:flex;gap:12px">
+      <div class="campo" style="flex:1"><label>Avisar antes (dias)</label><input type="number" id="c-av" min="0" max="30" value="${esc(config.aviso_dias)}"></div>
+      <div class="campo" style="flex:1"><label>Carência (dias)</label><input type="number" id="c-car" min="0" max="30" value="${esc(config.carencia_dias)}"></div>
+    </div>
+    <div class="rodmodal"><button class="btn" id="m-canc">Cancelar</button><button class="btn pri" id="m-ok">Salvar</button></div>`);
+  f.querySelector('#m-canc').onclick = fecharModal;
+  f.querySelector('#m-ok').onclick = async () => {
+    const novo = { whatsapp: f.querySelector('#c-wa').value.trim(), pix: f.querySelector('#c-pix').value.trim(), mensagem: f.querySelector('#c-msg').value.trim(), aviso_dias: String(+f.querySelector('#c-av').value || 0), carencia_dias: String(+f.querySelector('#c-car').value || 0) };
+    fecharModal();
+    if (DEMO) { Object.assign(config, novo); render(); return aviso('Configurações salvas (demonstração)'); }
+    const { error } = await sb.from('config').upsert(Object.entries(novo).map(([chave, valor]) => ({ chave, valor })));
+    if (error) return aviso('Erro: ' + error.message);
+    aviso('Configurações salvas'); carregar();
+  };
+}
+
+// ---------- login ----------
+function telaLogin(msg = '') {
+  $('#app').innerHTML = `<div class="login">
+    <header><img src="${SIMB_URL}" alt="" style="width:34px;height:34px"><div class="nome">colabor<span>.ia</span></div></header>
+    <div class="campo"><label>E-mail</label><input id="l-email" type="email" autocomplete="username"></div>
+    <div class="campo"><label>Senha</label><input id="l-senha" type="password" autocomplete="current-password"></div>
+    <div class="erro" id="l-erro">${esc(msg)}</div>
+    <button class="btn pri" id="l-ok" style="width:100%;justify-content:center;padding:11px">Entrar no painel</button>
+  </div>`;
+  const entrar = async () => {
+    $('#l-erro').textContent = '';
+    const { error } = await sb.auth.signInWithPassword({ email: $('#l-email').value.trim(), password: $('#l-senha').value });
+    if (error) return $('#l-erro').textContent = 'E-mail ou senha incorretos.';
+    iniciar();
+  };
+  $('#l-ok').onclick = entrar; $('#l-senha').onkeydown = (e) => { if (e.key === 'Enter') entrar(); };
+}
+
+async function iniciar() {
+  if (DEMO) return carregar();
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return telaLogin();
+  const { data: ok, error } = await sb.rpc('virar_admin');
+  if (error || !ok) { await sb.auth.signOut(); return telaLogin('Este e-mail não tem acesso ao painel.'); }
+  carregar();
+}
+iniciar();
+</script>
+</body>
+</html>
