@@ -441,12 +441,12 @@ function esperarCodigo(f, c, a) {
   const mostrarCodigo = (cod) => {
     if (mostrado === cod) return; mostrado = cod;
     const bonito = cod.slice(0, 4) + '-' + cod.slice(4);
-    const instr = `Código para conectar o WhatsApp no Colabor.ia: ${bonito}\n\nNo celular: WhatsApp > Aparelhos conectados > Conectar um aparelho > "Conectar com número de telefone" e digite o código. Vale por poucos minutos.`;
+    const instr = `Código para conectar o WhatsApp no Colabor.ia: ${bonito}\n\nNo celular: WhatsApp > Aparelhos conectados > Conectar um aparelho > "Conectar com número de telefone" e digite o código. Vale por uns 10 minutos.`;
     etapa.innerHTML = `<div class="wa-codigo" id="wa-cod" title="Clique para copiar">${esc(bonito)}</div>
       <ol class="wa-passos"><li>No celular desse WhatsApp, abra o <b>WhatsApp</b> › <b>Aparelhos conectados</b></li>
         <li>Toque em <b>Conectar um aparelho</b> › <b>Conectar com número de telefone</b> (embaixo da câmera)</li>
         <li>Digite o código. Se aparecer uma notificação do WhatsApp pedindo o código, é só tocar nela.</li></ol>
-      <div style="color:var(--sub);font-size:12.5px;margin-bottom:12px">Esperando digitar o código… (vale por poucos minutos)</div>
+      <div style="color:var(--sub);font-size:12.5px;margin-bottom:12px">Esperando digitar o código… (vale por uns 10 minutos; se trocar, a tela mostra o novo)</div>
       <div class="rodmodal"><button class="btn" id="wa-copiar">Copiar p/ mandar ao cliente</button><button class="btn" id="m-canc">Fechar</button></div>`;
     etapa.querySelector('#wa-cod').onclick = () => { navigator.clipboard.writeText(cod); aviso('Código copiado'); };
     etapa.querySelector('#wa-copiar').onclick = () => { navigator.clipboard.writeText(instr); aviso('Código e instruções copiados'); };
@@ -466,7 +466,7 @@ function esperarCodigo(f, c, a) {
     if (x.wa_codigo) mostrarCodigo(x.wa_codigo);
     if (mostrado && !x.wa_pedido_em && x.wa_estado === 'conectado') return fim(`<div class="caixa" style="color:#3FE0BE;font-size:15px"><b>Conectado ✅</b><br><span style="color:var(--sub);font-size:13px">O WhatsApp de ${esc(c.nome)} voltou a funcionar.</span></div>`);
     if (!mostrado && Date.now() - inicio > 3 * 60000) return fim('<div class="caixa" style="color:#FFE27A">O computador não respondeu em 3 minutos. Confira se ele está ligado, com internet e com o Colabor.ia aberto (versão 1.7.5 ou mais nova).</div>');
-    if (mostrado && Date.now() - inicio > 11 * 60000) return fim('<div class="caixa" style="color:#FFE27A">O código expirou sem ser usado. Peça outro.</div>');
+    if (mostrado && Date.now() - inicio > 16 * 60000) return fim('<div class="caixa" style="color:#FFE27A">O código expirou sem ser usado. Peça outro.</div>');
   }, 3000);
 }
 
