@@ -60,6 +60,12 @@
   .wa-codigo{font-family:"Cascadia Code",Consolas,monospace;font-size:34px;font-weight:700;letter-spacing:5px;text-align:center;background:var(--bg);border:1px solid var(--a2);border-radius:14px;padding:16px 10px;margin:4px 0 12px;cursor:pointer}
   .wa-passos{color:var(--sub);font-size:13px;line-height:1.55;margin:0 0 14px;padding-left:20px}
   .wa-passos b{color:var(--txt)}
+  .tag-extras{display:flex!important;align-items:center;gap:5px;color:#B3A8FF!important;cursor:pointer;margin-top:3px}
+  .tag-extras svg{width:12px;height:12px}
+  .ext{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:1px solid var(--borda);border-radius:12px;padding:12px;cursor:pointer;margin-bottom:8px}
+  .ext input{margin-top:3px;accent-color:var(--a1);width:16px;height:16px}
+  .ext b{display:block;font-weight:600}
+  .ext small{color:var(--sub);font-size:12.5px;line-height:1.45}
   .caixa{background:var(--bg);border:1px solid var(--borda);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13px}
   .ver.ok{color:var(--fraco)} .ver.velha{color:#FFE27A} .ver.agend{color:#7FA6FF}
   .mini-upd{border:0;background:#FFE27A22;color:#FFE27A;font:inherit;font-size:11px;font-weight:600;padding:2px 7px;border-radius:7px;cursor:pointer;margin-left:4px}
@@ -131,14 +137,15 @@ const I = {
   sair: sv('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'),
   pc: sv('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
   upd: sv('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'),
-  zap: sv('<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/>')
+  zap: sv('<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/>'),
+  peca: sv('<path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z"/>')
 };
 
 const CFG = window.COLABORIA || {};
 const DEMO = !CFG.supabaseUrl || !CFG.supabaseKey;
 const sb = DEMO ? null : supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
 
-let clientes = [], config = { carencia_dias: '3', aviso_dias: '5', whatsapp: '', pix: '', mensagem: '' }, filtro = 'todos', busca = '';
+let extras = [], clientes = [], config = { carencia_dias: '3', aviso_dias: '5', whatsapp: '', pix: '', mensagem: '' }, filtro = 'todos', busca = '';
 
 // ---------- datas ----------
 const hojeBR = () => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })); d.setHours(0,0,0,0); return d; };
@@ -195,17 +202,21 @@ function dadosDemo() {
   for (const c of clientes) { const [max, ...ap] = pcs[c.id]; c.max_aparelhos = max; c.aparelhos = ap.map(([n, h]) => pc(n, h)); }
   clientes[0].aparelhos[0].wa_estado = 'conectado'; clientes[0].aparelhos[0].wa_visto = new Date(agora - 60000).toISOString(); clientes[0].aparelhos[0].wa_numero = '5535999990000';
   clientes[1].aparelhos[0].wa_estado = 'surdo'; clientes[1].aparelhos[0].wa_visto = new Date(agora - 30000).toISOString(); clientes[1].aparelhos[0].wa_numero = '5535988887777';
+  extras = [{ id: 'licitacoes', nome: 'Vigia de licitações', descricao: 'Licitações novas da região todo dia no WhatsApp.', versao: '1.0.0' }, { id: 'simulador', nome: 'Simulador de decisão', descricao: 'E se o aço subir? E se eu der desconto?', versao: '1.0.0' }];
+  clientes[0].licenca_extras = [{ extra_id: 'licitacoes' }, { extra_id: 'simulador' }];
   config = { carencia_dias: '3', aviso_dias: '5', whatsapp: '35 99999-0000', pix: 'pix@colabor.ia', mensagem: 'Sua mensalidade do Colabor.ia está pendente. Fale com a gente para liberar.' };
 }
 
 async function carregar() {
   if (DEMO) { if (!clientes.length) dadosDemo(); return render(); }
-  const [{ data: l, error: e1 }, { data: c, error: e2 }] = await Promise.all([
-    sb.from('licencas').select('*, aparelhos(*)').order('nome'),
-    sb.from('config').select('*')
+  const [{ data: l, error: e1 }, { data: c, error: e2 }, ex] = await Promise.all([
+    sb.from('licencas').select('*, aparelhos(*), licenca_extras(extra_id)').order('nome'),
+    sb.from('config').select('*'),
+    sb.from('extras').select('*').order('nome')
   ]);
   if (e1 || e2) return aviso('Erro ao carregar: ' + (e1 || e2).message);
   clientes = l; for (const r of c) config[r.chave] = r.valor;
+  extras = ex.data || [];
   render();
 }
 
@@ -470,11 +481,31 @@ function esperarCodigo(f, c, a) {
   }, 3000);
 }
 
+// ---------- extras por cliente ----------
+const extrasDe = (c) => (c.licenca_extras || []).map((x) => extras.find((e) => e.id === x.extra_id)).filter(Boolean);
+function modalExtras(c) {
+  const ligados = new Set((c.licenca_extras || []).map((x) => x.extra_id));
+  const f = abrirModal(`<h3>Extras · ${esc(c.nome)}</h3>
+    <p style="color:var(--sub);margin:-6px 0 14px;font-size:13px">Ferramentas a mais só para este cliente. O app dele instala ou tira na próxima conferência (até 10 min). A atualização geral não mexe nos extras.</p>
+    ${extras.length ? extras.map((e) => `<label class="ext"><input type="checkbox" value="${esc(e.id)}" ${ligados.has(e.id) ? 'checked' : ''}><span><b>${esc(e.nome)} <span style="color:var(--fraco);font-weight:400;font-size:12px">v${esc(e.versao)}</span></b><small>${esc(e.descricao || '')}</small></span></label>`).join('') : '<div class="vazio" style="padding:20px">Nenhum extra publicado ainda.</div>'}
+    <div class="rodmodal" style="margin-top:12px"><button class="btn" id="m-canc">Cancelar</button><button class="btn pri" id="m-ok">Salvar</button></div>`);
+  f.querySelector('#m-canc').onclick = fecharModal;
+  f.querySelector('#m-ok').onclick = async () => {
+    const quer = new Set([...f.querySelectorAll('.ext input:checked')].map((i) => i.value));
+    const tirar = [...ligados].filter((id) => !quer.has(id)), por = [...quer].filter((id) => !ligados.has(id));
+    fecharModal();
+    if (DEMO) { c.licenca_extras = [...quer].map((extra_id) => ({ extra_id })); render(); return aviso('Extras salvos (demonstração)'); }
+    if (tirar.length) { const { error } = await sb.from('licenca_extras').delete().eq('licenca_id', c.id).in('extra_id', tirar); if (error) return aviso('Erro: ' + error.message); }
+    if (por.length) { const { error } = await sb.from('licenca_extras').insert(por.map((extra_id) => ({ licenca_id: c.id, extra_id }))); if (error) return aviso('Erro: ' + error.message); }
+    aviso(`${c.nome}: extras salvos. Chegam no app em até 10 min.`); carregar();
+  };
+}
+
 function linha(c) {
   const s = status(c);
   const travado = c.situacao === 'travado', gratis = c.situacao === 'gratuito';
   return `<div class="linha">
-    <div class="cli"><b>${esc(c.nome)}</b><small>${esc(c.observacao || '')}</small></div>
+    <div class="cli"><b>${esc(c.nome)}</b><small>${esc(c.observacao || '')}</small>${extrasDe(c).length ? `<small class="tag-extras" data-acao="extras" data-id="${c.id}">${I.peca} ${extrasDe(c).map((e) => esc(e.nome)).join(' · ')}</small>` : ''}</div>
     <div class="cd"><span class="cod" title="Clique para copiar">${esc(c.codigo)}</span>
       <button class="pcs ${pcsCheio(c) ? 'cheio' : ''}" data-acao="pcs" data-id="${c.id}" title="Ver computadores">${I.pc} ${(c.aparelhos || []).length}/${c.situacao === 'gratuito' ? '∞' : (c.max_aparelhos || 1)} PC</button>${waResumo(c)}</div>
     <div class="st"><span class="pill p-${s.k}"><i></i>${s.t}</span></div>
@@ -484,6 +515,7 @@ function linha(c) {
       ${gratis ? '' : `<button class="btn peq pri" data-acao="mes" data-id="${c.id}" title="Cliente pagou: vencimento vai 1 mês pra frente">+1 mês</button>`}
       <button class="ib" data-acao="data" data-id="${c.id}" title="Escolher data de vencimento">${I.cal}</button>
       <button class="ib ${travado ? '' : 'perigo'}" data-acao="${travado ? 'liberar' : 'travar'}" data-id="${c.id}" title="${travado ? 'Liberar' : 'Travar agora'}">${travado ? I.unlock : I.lock}</button>
+      <button class="ib" data-acao="extras" data-id="${c.id}" title="Ferramentas extras deste cliente">${I.peca}</button>
       <button class="ib" data-acao="editar" data-id="${c.id}" title="Editar">${I.edit}</button>
     </div>
   </div>`;
@@ -498,6 +530,7 @@ async function acao(a, id) {
   if (a === 'editar') return modalCliente(c);
   if (a === 'pcs') return modalPcs(c);
   if (a === 'wa') return modalWa(c);
+  if (a === 'extras') return modalExtras(c);
   if (a === 'forcar') return salvar(id, { forcar_atualizacao: true }, `${c.nome}: atualiza na próxima conferência (até 10 min)`);
 }
 
